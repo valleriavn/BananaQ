@@ -84,7 +84,10 @@ function MetricChart({ view, field, mode, title, revision, days = 30, limit = 12
 
 export function Overview({ views, tables }: { views: StudyViews; tables: Table[] }) {
   const [revision, setRevision] = useState(0)
+  const [months, setMonths] = useState(1)
   const { scans, feedback, participants, sessions } = views
+  const days = months === 12 ? 365 : months * 30
+  const period = months === 1 ? 'Last month' : `Last ${months} months`
   return <>
     <PageHeading title="Dashboard Overview"
       actions={<RefreshButton onClick={() => setRevision((value) => value + 1)} />} />
@@ -96,12 +99,21 @@ export function Overview({ views, tables }: { views: StudyViews; tables: Table[]
       {sessions && <Total table={sessions} title="Sessions" Icon={UsersRound} revision={revision} to="/sessions" />}
       {participants && <Total table={participants} title="Participants" Icon={UsersRound} revision={revision} to="/participants" />}
     </div>
-    {(scans?.date || feedback?.date) && <div className="chart-grid">
-      {scans?.date && <MetricChart view={scans} field={scans.date} mode="daily" title="Scans over time"
-        description="Last 30 days, grouped by UTC date" revision={revision} />}
-      {feedback?.date && <MetricChart view={feedback} field={feedback.date} mode="daily" title="Feedback over time"
-        description="Last 30 days, grouped by UTC date" revision={revision} />}
-    </div>}
+    {(scans?.date || feedback?.date) && <>
+      <div className="analytics-period">
+        <h2><BarChart3 size={21} /> Trends</h2>
+        <label>Time period<select value={months} onChange={(event) => setMonths(Number(event.target.value))}>
+          <option value={1}>Last month</option><option value={3}>Last 3 months</option>
+          <option value={6}>Last 6 months</option><option value={12}>Last 12 months</option>
+        </select></label>
+      </div>
+      <div className="chart-grid">
+        {scans?.date && <MetricChart view={scans} field={scans.date} mode="daily" days={days} title="Scans over time"
+          description={`${period}, grouped by UTC date`} revision={revision} />}
+        {feedback?.date && <MetricChart view={feedback} field={feedback.date} mode="daily" days={days} title="Feedback over time"
+          description={`${period}, grouped by UTC date`} revision={revision} />}
+      </div>
+    </>}
     <section className="panel source-panel">
       <div><h2>Source status</h2><p><Database size={20} /> {tables.length} {tables.length === 1 ? 'table' : 'tables'} in Supabase</p></div>
       <div className="source-actions"><Status label="Schema verified" /><Link to="/database" className="button secondary">Explore tables</Link></div>
